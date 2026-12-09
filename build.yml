@@ -1,0 +1,35 @@
+name: Build Eduthuko APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install packages
+        run: npm install
+      - name: Create Android project
+        run: npx cap add android
+      - name: Icons and splash
+        run: |
+          cp -r resources/res/. android/app/src/main/res/
+          find android/app/src/main/res -name splash.png -exec cp resources/splash.png {} \;
+          sed -i 's#<item name="android:background">@drawable/splash</item>#&\n        <item name="windowSplashScreenBackground">\#070a08</item>#' android/app/src/main/res/values/styles.xml
+      - name: Sync web app
+        run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eduthuko-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
